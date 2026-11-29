@@ -71,6 +71,9 @@ jobs:
           python3 -m py_compile tools/port_common/gen_asset_table.py
           python3 builder/tests/test_asset_table_compatibility.py
           python3 tools/bootstrap.py --make -j4 --python python3
+      - name: Locale manifests match the patched sources
+        # Japanese still differs from the patched tree; drop its flag once rebased.
+        run: python3 tools/check_locale_manifests.py --tree build/upstream --known-stale japanese
       - name: Host tests and link audit
         run: make -C build/upstream/3ds_port verify PYTHON=python3
       - name: Production timed encounter rules
