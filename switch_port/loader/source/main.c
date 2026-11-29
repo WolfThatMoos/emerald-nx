@@ -28,7 +28,10 @@
 #define LOW_START 0x08000000ULL
 #define LOW_END 0x80000000ULL
 #define PAGE 0x1000ULL
-#define HEAP_SIZE (256ULL * 1024ULL * 1024ULL)
+/* GPU buffers come out of the game heap too: 1080p needs more than 256 MiB.
+ * The minimum is the fallback where the loader cannot get the larger block. */
+#define HEAP_SIZE (512ULL * 1024ULL * 1024ULL)
+#define HEAP_SIZE_MIN (256ULL * 1024ULL * 1024ULL)
 #define STACK_SIZE (8ULL * 1024ULL * 1024ULL)
 
 static FILE *g_log;
@@ -298,16 +301,21 @@ int main(int argc, char **argv) {
     set_nro_permissions(process, game_base, &header, image_size);
 
     log_line("loader: allocating game heap...");
-    void *heap_source = aligned_alloc(PAGE, (size_t)HEAP_SIZE);
+    uint64_t heap_size = HEAP_SIZE;
+    void *heap_source = aligned_alloc(PAGE, (size_t)heap_size);
+    if (!heap_source) {
+        heap_size = HEAP_SIZE_MIN;
+        heap_source = aligned_alloc(PAGE, (size_t)heap_size);
+    }
     if (!heap_source) {
         fail("loader: out of memory for game heap");
     }
-    memset(heap_source, 0, (size_t)HEAP_SIZE);
-    void *heap_base = map_low(process, heap_source, (size_t)HEAP_SIZE, Perm_Rw, true, "game heap");
+    memset(heap_source, 0, (size_t)heap_size);
+    void *heap_base = map_low(process, heap_source, (size_t)heap_size, Perm_Rw, true, "game heap");
 
     void *stack_top = (char *)heap_base + STACK_SIZE;
     void *game_heap = stack_top;
-    const uint64_t game_heap_size = HEAP_SIZE - STACK_SIZE;
+    const uint64_t game_heap_size = heap_size - STACK_SIZE;
 
     log_line("loader: game base %p, stack top %p, heap %p..%p", game_base, stack_top,
              game_heap, (char *)game_heap + game_heap_size);
