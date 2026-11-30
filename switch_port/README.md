@@ -17,8 +17,9 @@ The port now builds the complete two-stage game, not only the loader spike:
   repository.
 
 The loader maps the game NRO below 4 GiB with
-`svcMapProcessCodeMemory`, gives it a low heap/stack through the homebrew ABI,
-and jumps to its entrypoint. The game image, its C heap, its thread stacks and
+`svcMapProcessCodeMemory`, gives it a low heap/stack through the homebrew ABI
+(512 MiB, or 256 MiB if that much cannot be allocated; GPU buffers come out of
+it too), and jumps to its entrypoint. The game image, its C heap, its thread stacks and
 the newlib heap all stay below 4 GiB so the engine's 32-bit address fields keep
 working.
 
@@ -44,6 +45,34 @@ bash switch_port/build_switch.sh
 Requirements: devkitPro with devkitA64, devkitARM, libnx, switch-tools,
 switch-mesa and switch-libdrm_nouveau; Python 3.13 with Pillow; `make`, `zip`
 and `llvm-dwarfdump` (MSYS2 LLVM) for the optional audits.
+
+The 3DS bundle scripts call `llvm-readelf`, `llvm-nm` and `llvm-objcopy` from
+`tools/elfbin/`. `build_switch.sh` fills that directory from devkitA64's
+binutils and keeps any tool already there.
+
+### Other languages
+
+The bootstrap above gives the English game. For another language, pass your own
+clean ROM of it, then run the same build script:
+
+```sh
+python tools/bootstrap.py --spanish-rom /path/to/rom.gba
+bash switch_port/build_switch.sh
+```
+
+`--french-rom`, `--german-rom` and `--italian-rom` work the same way. A language
+bootstrap also builds the host tools and generated files, so it needs a host
+C/C++ compiler and libpng; `--make`, which builds the 3DS game, is not needed.
+`--japanese-rom` currently stops with `Source differs from the pinned patched
+tree`: its manifest has not been rebased onto the current patches.
+
+### The engine and the data pack go together
+
+`emerald-game.nro` accepts only the data it was built with. Copy both NROs,
+`emerald3ds.pak` and `data/` from the same build. A pack from another build,
+such as one made by the Emerald 3DS builder or for another language, can be
+rejected with `The data pack does not match this release`; the builder that the
+message mentions is the 3DS one, so rebuild the package here instead.
 
 Outputs:
 

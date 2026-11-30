@@ -31,6 +31,26 @@ if [ ! -d "$TREE" ]; then
     exit 1
 fi
 
+# switch.mk points CTR_LLVM_BIN at tools/elfbin, where ctr_bundle.py looks for
+# llvm-readelf, llvm-nm and llvm-objcopy.  Fill it from devkitA64's binutils;
+# tools that are already there are kept.
+ELFBIN="$ROOT/switch_port/tools/elfbin"
+mkdir -p "$ELFBIN"
+for tool in readelf nm objcopy; do
+    if [ -e "$ELFBIN/llvm-$tool" ] || [ -e "$ELFBIN/llvm-$tool.exe" ]; then
+        continue
+    fi
+    src="$DEVKITA64/bin/aarch64-none-elf-$tool"
+    if [ -e "$src.exe" ]; then
+        cp "$src.exe" "$ELFBIN/llvm-$tool.exe"
+    elif [ -x "$src" ]; then
+        ln -sfn "$src" "$ELFBIN/llvm-$tool"
+    else
+        echo "build_switch: missing $src (install devkitA64)" >&2
+        exit 1
+    fi
+done
+
 echo "== loader =="
 make -C "$ROOT/switch_port/loader" -j"$JOBS"
 
