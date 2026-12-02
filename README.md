@@ -1,4 +1,67 @@
 <div align="center">
+  <h1>Emerald NX — Switch 2 Edition</h1>
+
+  <p><strong>Pokémon Emerald, running natively on a Nintendo Switch 2.</strong></p>
+
+  <a href="https://streamable.com/x0gyct">
+    <img src="switch_port/switch2/media/switch2-video-preview.jpg"
+         alt="Video: Emerald NX running on a Nintendo Switch 2" width="720">
+  </a>
+
+  <p>
+    <a href="https://github.com/WolfThatMoos/emerald-nx/releases/latest">
+      <img src="https://img.shields.io/badge/Download-Switch%202%20release-2ea44f?style=for-the-badge" alt="Download the Switch 2 release">
+    </a>
+  </p>
+</div>
+
+## What makes this fork different?
+
+[Emerald NX](https://github.com/eonlynx/emerald-nx) by eonlynx is a native port
+of Pokémon Emerald for the **Nintendo Switch 1**. It does not run on a Switch 2.
+
+**This fork makes it run on the Switch 2.** Same game, same features: the 3D
+voxel overworld, HD battles, Pokémon that follow you, day and night, at a full
+60 fps with sound. It's built for Switch 2 homebrew
+([kaiHEN](https://github.com/ouncebrew/kaihen)) instead of Switch 1 homebrew.
+
+| | Original Emerald NX | This fork |
+| :--- | :---: | :---: |
+| Nintendo Switch 1 (Atmosphère) | ✅ | use the original |
+| Nintendo Switch 2 (kaiHEN) | ❌ | ✅ |
+
+### Get it in three steps
+
+1. **Download** the ZIP from [the latest release](https://github.com/WolfThatMoos/emerald-nx/releases/latest)
+   and unzip it on your computer.
+2. **Make the game data** from your own Pokémon Emerald ROM (the game itself is
+   not included): `python3 data-builder/make_switch_data.py --rom "your Emerald.gba"`
+3. **Copy** the `switch` folder to your Switch 2's SD card, hold **R** while
+   starting any game to open hbmenu, and pick **Emerald NX**.
+
+The full instructions are in the release's `README.txt`.
+
+**You need:** a Switch 2 running kaiHEN with hbmenu, your own Pokémon Emerald
+(USA/Europe) ROM, and a computer with Python 3.11+ and Pillow.
+
+> [!NOTE]
+> Unofficial and experimental: tested on one Switch 2 (firmware 23.0.1,
+> kaiHEN 20261117.1) for many hours of play. All the real work is eonlynx's,
+> ZallaxDev's and their contributors'; this fork adds the Switch 2 build.
+> How it works and how to build it:
+> [switch_port/switch2/README.md](switch_port/switch2/README.md).
+
+<br>
+
+---
+
+<div align="center">
+  <sub><strong>Everything below is the original Emerald NX README</strong> (Switch 1, 3DS and Android), kept as it is.</sub>
+</div>
+
+---
+
+<div align="center">
   <img src="switch_port/icon.jpg" alt="Emerald NX" width="160">
 
   <h1>Emerald NX</h1>
@@ -18,12 +81,6 @@
     <a href="#credits">Credits</a>
   </p>
 </div>
-
-> [!TIP]
-> **Nintendo Switch 2 (kaiHEN).** This fork adds a Switch 2 build: one NRO
-> for kaiHEN's hbmenu, built with ounce-devkit. Get it from this fork's
-> Releases; how it works and how to build it are in
-> [switch_port/switch2/README.md](switch_port/switch2/README.md).
 
 > [!IMPORTANT]
 > **No ROMs or saves are included.** Emerald NX does not contain Pokémon Emerald,
