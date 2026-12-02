@@ -2,12 +2,11 @@
   <h1>Emerald NX — Switch 2 Edition</h1>
 
   <p><strong>Pokémon Emerald, running natively on a Nintendo Switch 2.</strong></p>
+</div>
 
-  <a href="https://streamable.com/x0gyct">
-    <img src="switch_port/switch2/media/switch2-video-preview.jpg"
-         alt="Video: Emerald NX running on a Nintendo Switch 2" width="720">
-  </a>
+https://github.com/user-attachments/assets/c17eb3bd-ddc4-41d3-94f2-d1e9ee4337c0
 
+<div align="center">
   <p>
     <a href="https://github.com/WolfThatMoos/emerald-nx/releases/latest">
       <img src="https://img.shields.io/badge/Download-Switch%202%20release-2ea44f?style=for-the-badge" alt="Download the Switch 2 release">
