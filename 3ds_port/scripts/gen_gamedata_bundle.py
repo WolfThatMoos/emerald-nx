@@ -93,6 +93,41 @@ def relocations(elf: Path, section: str | None) -> list[tuple[int, str, int | No
     return found
 
 
+def absolute_symbols(elf: Path) -> set[str]:
+    """Names of the symbols whose value is a constant (section index ABS)."""
+    out = subprocess.check_output([elf_tool("readelf"), "-s", "-W", str(elf)],
+                                  text=True, errors="ignore")
+    names = set()
+    for line in out.splitlines():
+        parts = line.split()
+        if len(parts) >= 8 and parts[6] == "ABS":
+            names.add(parts[7])
+    return names
+
+
+def abs32_targets_outside(elf: Path, absolute: set[str]) -> list[str]:
+    """Sections other than SECTION with an R_AARCH64_ABS32 against a symbol
+    that is an address (not one of `absolute`)."""
+    out = subprocess.check_output([elf_tool("readelf"), "-r", "-W", str(elf)],
+                                  text=True, errors="ignore")
+    targets = []
+    target = None
+    for line in out.splitlines():
+        if line.startswith("Relocation section"):
+            name = line.split("'")[1]
+            target = name[len(".rela"):] if name.startswith(".rela") else name[len(".rel"):]
+            continue
+        if target is None or target == SECTION:
+            continue
+        m = RELOC_LINE.match(line)
+        if not m or m.group(2) != "R_AARCH64_ABS32":
+            continue
+        if m.group(4) is not None and m.group(4) in absolute:
+            continue
+        targets.append(target)
+    return targets
+
+
 def main() -> None:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--image", type=Path, required=True, help="link with the section's contents")
@@ -153,8 +188,11 @@ def main() -> None:
     # A 32-bit address anywhere else is left zero by lld (android.mk): only
     # this bundle fills them in, so they must all be in the region.
     # (Debug sections are never loaded: their 32-bit offsets are DWARF's.)
-    stray = sorted({target for _, kind, _, target in relocations(args.image, None)
-                    if kind == "R_AARCH64_ABS32" and target != SECTION and not target.startswith(".debug")})
+    # A 32-bit field against an absolute symbol is a link-time constant, not
+    # an address (libounce's crt0 stores __ounce_platform, the Switch 2 mark,
+    # that way), so it needs no bundle relocation.
+    stray = sorted({target for target in abs32_targets_outside(args.image, absolute_symbols(args.image))
+                    if not target.startswith(".debug")})
     if stray:
         raise SystemExit("gen_gamedata_bundle: 32-bit addresses outside %s, in %s" % (SECTION, stray))
 

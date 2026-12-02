@@ -28,10 +28,6 @@ PHDRS
 SECTIONS
 {
 	PROVIDE_HIDDEN( __start__ = 0x0 );
-	/* lld provides __ehdr_start for the Android shared library; GNU ld does
-	 * not.  3ds_assets.c and 3ds_script_loader.c use it as the load bias of
-	 * the PIE image, which is __start__ itself. */
-	PROVIDE_HIDDEN( __ehdr_start = __start__ );
 
 	/* =========== CODE section =========== */
 	. = __start__;
@@ -39,6 +35,15 @@ SECTIONS
 
 	.text :
 	{
+		/* lld provides __ehdr_start for the Android shared library; GNU ld
+		 * does not.  3ds_assets.c and 3ds_script_loader.c use it as the load
+		 * bias of the PIE image: the start of .text, address 0.  It is
+		 * defined here, inside .text, so that it is section-relative.
+		 * "= __start__" made it an absolute symbol, whose GOT entry GNU ld
+		 * (devkitA64, binutils 2.46) leaves 0 without a relative relocation:
+		 * at any load address but 0 the bundles then refused the image
+		 * ("made for another build of the library"). */
+		PROVIDE_HIDDEN( __ehdr_start = . );
 		KEEP (*(.crt0))
 		*(.text.unlikely .text.*_unlikely .text.unlikely.*)
 		*(.text.exit .text.exit.*)

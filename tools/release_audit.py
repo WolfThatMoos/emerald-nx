@@ -146,7 +146,33 @@ class RomIndex:
         # program may hold (the builder's C runtime does), not game content.
         if all((b - a) & 0xFF == 1 for a, b in zip(window, window[1:])):
             return False
+        # The same for 16- and 32-bit counting and stride tables (index maps,
+        # parser tables: the Switch 2 build's GPU driver holds many), which
+        # the ROM holds too: values in one constant step over at least three
+        # quarters of the window.
+        if RomIndex.stride_table(window):
+            return False
         return len(set(window)) >= 10
+
+    @staticmethod
+    def stride_table(window: bytes) -> bool:
+        for size in (2, 4):
+            for shift in range(size):
+                count = (len(window) - shift) // size
+                values = [int.from_bytes(window[shift + i * size:shift + (i + 1) * size], "little")
+                          for i in range(count)]
+                mask = (1 << (8 * size)) - 1
+                run = best = 1
+                for i in range(1, count):
+                    step = (values[i] - values[i - 1]) & mask
+                    if step and i >= 2 and step == (values[i - 1] - values[i - 2]) & mask:
+                        run += 1
+                    else:
+                        run = 2 if step else 1
+                    best = max(best, run)
+                if best * 4 >= count * 3:
+                    return True
+        return False
 
     def copied_bytes(self, data: bytes) -> int:
         hits = 0
