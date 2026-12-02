@@ -49,7 +49,6 @@ paths = [
 
 [media]
 # Images and binary assets allowed in the repository, with their provenance.
-"switch_port/switch2/media/switch2-video-preview.jpg" = "a frame of the fork author's own video of the game on a Switch 2, with a play button added"
 "3ds_port/assets/voxel/trees/tree_crown.png" = "original art by the Emerald 3DS author"
 "3ds_port/assets/voxel/trees/tree_trunk.png" = "original art by the Emerald 3DS author"
 "3ds_port/assets/voxel/trees/tree_small_crown.png" = "original art by the Emerald 3DS author"
