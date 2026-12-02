@@ -8,3 +8,5 @@ tools/elfbin/
 *.o
 *.d
 *.lst
+dist-switch2/
+release-switch2/

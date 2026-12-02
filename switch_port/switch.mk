@@ -42,10 +42,30 @@ export CTR_PTR64 := 0
 export CTR_BUNDLE_LOCALS := 1
 export CTR_LLVM_BIN := $(SWITCH_PORT)/tools/elfbin
 
-ARCH := -march=armv8-a+crc+crypto -mtune=cortex-a57 -mtp=soft -fPIE
-CPPFLAGS := -DPORTABLE -DPLATFORM_3DS -DPLATFORM_SWITCH -D__SWITCH__ -Iinclude \
+# Platform: SWITCH2=1 builds the single-NRO Switch 2 (kaiHEN) variant against
+# libounce and OunceVK; see switch2/README.md.  The default is Switch 1.
+SWITCH2 ?= 0
+ifeq ($(SWITCH2),1)
+include $(SWITCH_PORT)/switch2/switch2.mk
+else
+NX_ARCH := -march=armv8-a+crc+crypto -mtune=cortex-a57
+NX_LIBDIR := $(DEVKITPRO)/libnx
+NX_SPECS_LD := /libnx/switch.ld
+NX_PORTLIBS := $(DEVKITPRO)/portlibs/switch
+NX_LIB := -lnx
+NX_LIBNAME := libnx
+NX_DEFINES :=
+NX_EXTRA_SRCS :=
+NX_EXTRA_LDFLAGS :=
+NX_EXTRA_LIBPATHS :=
+NX_EXTRA_LINK_DEPS :=
+NX_VERSION_SUFFIX :=
+endif
+
+ARCH := $(NX_ARCH) -mtp=soft -fPIE
+CPPFLAGS := -DPORTABLE -DPLATFORM_3DS -DPLATFORM_SWITCH -D__SWITCH__ $(NX_DEFINES) -Iinclude \
 	-Isrc/voxel -I$(SWITCH_PORT)/include -I$(ANDROID_PORT)/include \
-	-I$(DEVKITPRO)/portlibs/switch/include -I$(DEVKITPRO)/libnx/include
+	-I$(NX_PORTLIBS)/include -I$(NX_LIBDIR)/include
 CFLAGS := $(ARCH) -O2 -g -std=gnu99 -fPIE -ffunction-sections -fdata-sections -Wall -Wextra
 NATIVE_CFLAGS := $(CFLAGS)
 # The classic 2D field is the CPU software compositor; give it the optimiser.
@@ -54,7 +74,7 @@ GAMECFLAGS := $(CFLAGS) -fsigned-char -fno-strict-aliasing -w
 GAMECFLAGS += -Wno-error=incompatible-pointer-types -Wno-error=int-conversion \
 	-Wno-error=implicit-function-declaration -Wno-error=implicit-int \
 	-Wno-error=return-type
-GAMEFLAGS := -DPORTABLE -DPLATFORM_3DS -DPLATFORM_SWITCH -DMODERN=1 -DUBFIX -D__INTELLISENSE__
+GAMEFLAGS := -DPORTABLE -DPLATFORM_3DS -DPLATFORM_SWITCH $(NX_DEFINES) -DMODERN=1 -DUBFIX -D__INTELLISENSE__
 GAMEFLAGS += -iquote include -iquote ../include -iquote ../include/constants -iquote ..
 GAMEFLAGS += -DCTR_VOXEL_LIGHTING=$(VOXEL_LIGHTING) -DCTR_SHOW_FPS=$(SHOW_FPS) -DCTR_LANG_PT_BR=$(CTR_LANG_PT_BR)
 CPPFLAGS += -DCTR_VOXEL_LIGHTING=$(VOXEL_LIGHTING) -DCTR_SHOW_FPS=$(SHOW_FPS) -DCTR_LANG_PT_BR=$(CTR_LANG_PT_BR)
@@ -68,14 +88,14 @@ TARGET := emerald3ds
 GAME_NRO := emerald-game.nro
 APP_TITLE := Emerald NX
 APP_AUTHOR := Zallax / eonlynx
-APP_VERSION := 0.5.0-switch
+APP_VERSION := 0.5.0-switch$(NX_VERSION_SUFFIX)
 ROOT := ..
 SCRIPTS := ../tools/port_common
 EXESUFFIX :=
 BOTTOM_ART_FLAGS := --height 240
 
-LIBS := -L$(DEVKITPRO)/portlibs/switch/lib -L$(DEVKITPRO)/libnx/lib \
-	-lEGL -lGLESv2 -lglapi -ldrm_nouveau -lnx -lstdc++ -lm
+LIBS := $(NX_EXTRA_LIBPATHS) -L$(NX_PORTLIBS)/lib -L$(NX_LIBDIR)/lib \
+	-lEGL -lGLESv2 -lglapi -ldrm_nouveau $(NX_LIB) -lstdc++ -lm
 FS_WRAPPED := fopen rename remove unlink mkdir stat access open
 # libnx's switch.specs hardcodes -T switch.ld.  The port's script adds the
 # game-data sections to that base script, so the build uses a local copy of
@@ -94,6 +114,7 @@ LDFLAGS := $(LDFLAGS_BASE)
 LDFLAGS += $(foreach f,$(FS_WRAPPED),-Wl,--wrap=$(f))
 # New games start with stereo sound, the port's preferred default.
 LDFLAGS += -Wl,--wrap=NewGameInitData
+LDFLAGS += $(NX_EXTRA_LDFLAGS)
 
 .PHONY: FORCE
 build/config: FORCE
@@ -141,7 +162,8 @@ SWITCH_SRCS := \
 	$(ANDROID_PORT)/src/android_c3d.c \
 	$(ANDROID_PORT)/src/android_platform.c \
 	$(ANDROID_PORT)/src/android_input.c \
-	$(ANDROID_PORT)/src/android_stubs.c
+	$(ANDROID_PORT)/src/android_stubs.c \
+	$(NX_EXTRA_SRCS)
 SWITCH_OBJS := $(patsubst $(SWITCH_PORT)/src/%.c,build/switch/%.o,$(filter $(SWITCH_PORT)/src/%,$(SWITCH_SRCS)))
 SWITCH_OBJS += $(patsubst $(ANDROID_PORT)/src/%.c,build/switch/%.o,$(filter $(ANDROID_PORT)/src/%,$(SWITCH_SRCS)))
 
@@ -169,7 +191,7 @@ build/buildinfo.c: FORCE
 	  printf 'const char gCtrBuildBranch[] = "switch";\n'; \
 	  printf 'const unsigned gCtrBuildDirty = 0;\n'; \
 	  printf 'const char gCtrBuildDiff[] = "none";\n'; \
-	  printf 'const char gCtrBuildLibs[] = "libnx";\n'; \
+	  printf 'const char gCtrBuildLibs[] = "$(NX_LIBNAME)";\n'; \
 	  printf 'const char gCtrBuildDefines[] = "PLATFORM_SWITCH";\n'; \
 	  printf 'const char gCtrBuildCompiler[] = __VERSION__;\n'; \
 	  printf 'const char gCtrLinkId[] = "E3ID-switch";\n'; } > $@.new
@@ -190,20 +212,20 @@ build/emerald_switch_release.ld: $(SWITCH_PORT)/emerald_switch.ld $(SWITCH_PORT)
 build/emerald_switch_image.ld: $(SWITCH_PORT)/emerald_switch.ld $(SWITCH_PORT)/switch.mk
 	@mkdir -p build
 	sed -e 's/@GAMEDATA_TYPE@//' -e 's/CTR_WRITABLE_DATA/$(LD_WRITABLE_DATA)/' $< > $@
-build/switch_release.specs: $(DEVKITPRO)/libnx/switch.specs $(SWITCH_PORT)/switch.mk
+build/switch_release.specs: $(NX_LIBDIR)/switch.specs $(SWITCH_PORT)/switch.mk
 	@mkdir -p build
-	sed 's|%:getenv(DEVKITPRO /libnx/switch.ld)|build/emerald_switch_release.ld|' $< > $@
-build/switch_image.specs: $(DEVKITPRO)/libnx/switch.specs $(SWITCH_PORT)/switch.mk
+	sed 's|%:getenv(DEVKITPRO $(NX_SPECS_LD))|build/emerald_switch_release.ld|' $< > $@
+build/switch_image.specs: $(NX_LIBDIR)/switch.specs $(SWITCH_PORT)/switch.mk
 	@mkdir -p build
-	sed 's|%:getenv(DEVKITPRO /libnx/switch.ld)|build/emerald_switch_image.ld|' $< > $@
+	sed 's|%:getenv(DEVKITPRO $(NX_SPECS_LD))|build/emerald_switch_image.ld|' $< > $@
 
-build/gamedata_image.elf: $(LINK_OBJS) build/emerald_switch_image.ld build/switch_image.specs
+build/gamedata_image.elf: $(LINK_OBJS) build/emerald_switch_image.ld build/switch_image.specs $(NX_EXTRA_LINK_DEPS)
 	"$(CC)" $(LDFLAGS_IMAGE) -Wl,--emit-relocs $(LINK_OBJS) $(LIBS) -o $@ 2> build/link-image.err
 	@if grep -E 'error|undefined reference|multiple definition' build/link-image.err \
 		| grep -v 'R_AARCH64_ABS32' | grep -q .; then \
 		cat build/link-image.err; exit 1; fi
 
-$(TARGET).elf: $(LINK_OBJS) build/emerald_switch_release.ld build/switch_release.specs
+$(TARGET).elf: $(LINK_OBJS) build/emerald_switch_release.ld build/switch_release.specs $(NX_EXTRA_LINK_DEPS)
 	"$(CC)" $(LDFLAGS) $(LINK_OBJS) $(LIBS) -o $@ 2> build/link-release.err
 	@if grep -E 'error|undefined reference|multiple definition' build/link-release.err \
 		| grep -v 'R_AARCH64_ABS32' | grep -q .; then \

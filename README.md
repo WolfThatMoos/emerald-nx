@@ -19,6 +19,12 @@
   </p>
 </div>
 
+> [!TIP]
+> **Nintendo Switch 2 (kaiHEN).** This fork adds a Switch 2 build: one NRO
+> for kaiHEN's hbmenu, built with ounce-devkit. Get it from this fork's
+> Releases; how it works and how to build it are in
+> [switch_port/switch2/README.md](switch_port/switch2/README.md).
+
 > [!IMPORTANT]
 > **No ROMs or saves are included.** Emerald NX does not contain Pokémon Emerald,
 > a ROM, a save file or extracted game data in this repository. You need your own

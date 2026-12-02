@@ -1,0 +1,20 @@
+# Exceptions for tools/release_audit.py on the Switch 2 release ZIP
+# (release_switch2.py). Every entry needs a reason; everything is still
+# scanned for the ROM's bytes (--rom).
+
+[large]
+paths = [
+    # The game executable: the port's code, libounce and OunceVK. The game's
+    # read-only data is reserved NOLOAD (.gamedata) and comes from the data
+    # pack, as on the 3DS and Android.
+    "Emerald-NX-Switch2-v*/switch/emerald-nx/emerald-nx.nro",
+    # The bottom screen's battle art: the port's own (gen_battle_art.py), the
+    # same file the Android release allows.
+    "Emerald-NX-Switch2-v*/switch/emerald-nx/data/bottom/battle.bin",
+    # The recipe with its precompiled voxel programs (docs/VOXEL_PRECOMPILE.md),
+    # as in the 3DS payload: the game's bytes only as references into the ROM.
+    "Emerald-NX-Switch2-v*/data-builder/payload/emerald3ds.recipe",
+    # The mountains' relief marked by hand in the voxel editor, as the 3DS
+    # payload ships it for the builders' voxel generators.
+    "Emerald-NX-Switch2-v*/data-builder/payload/voxelgen/assets/voxel/relief_fixes.json",
+]

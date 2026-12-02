@@ -32,8 +32,16 @@ typedef u32 Handle;
 #define U64_MAX UINT64_MAX
 #define CUR_THREAD_HANDLE 0xFFFF8000
 
-/* Horizon's system tick: 19.2 MHz.  Game code divides by this unit. */
+/* Horizon's system tick (CNTPCT_EL0): 19.2 MHz on Switch 1, 31.25 MHz on
+ * Switch 2 (libounce's counter.h; CNTFRQ_EL0 on the console).  Game code
+ * divides by this unit, and the frame pacer measures time with it: with
+ * 19.2 MHz on Switch 2 every duration read 1.63x too long, the log showed
+ * 36.7 fps for 59.8, and the pacer ran catch-up frames (fast sound). */
+#if defined(__SWITCH2__)
+#define SYSCLOCK_ARM11 31250000ULL
+#else
 #define SYSCLOCK_ARM11 19200000ULL
+#endif
 
 /* Defined by switch_arm.c without libnx's headers: libnx's libctru-compatible
  * headers disagree with this shim on Result/Handle and that would spread. */
